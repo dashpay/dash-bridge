@@ -729,7 +729,7 @@ export async function updateIdentity(
 
 // fundFromAssetLock parses its options with serde, which accepts only the
 // `$type` object form even though the typings name the wasm class.
-const REDUCE_FIRST_OUTPUT_FEE: FeeStrategyStepObject[] = [{ $type: 'reduceOutput', index: 0 }];
+export const REDUCE_FIRST_OUTPUT_FEE: FeeStrategyStepObject[] = [{ $type: 'reduceOutput', index: 0 }];
 
 /**
  * Send credits to a Platform address from an asset lock
