@@ -54,7 +54,7 @@ describe('publishContract platform version', () => {
     mocks.status.mockResolvedValue(statusAt(current));
 
     await expect(publishContract(OWNER_ID, CONTRACT, 1, 'wif', 'mainnet', { maxAttempts: 1 }))
-      .rejects.toThrow('Could not read the network protocol version');
+      .rejects.toThrow('Could not read the Platform protocol version');
 
     expect(mocks.fromJSON).not.toHaveBeenCalled();
     expect(mocks.publish).not.toHaveBeenCalled();

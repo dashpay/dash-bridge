@@ -157,7 +157,7 @@ export async function publishContract(
     const status = await withRetry(() => sdk.system.status(), retryOptions);
     const platformVersion: unknown = status.toJSON()?.version?.protocol?.drive?.current;
     if (typeof platformVersion !== 'number' || !Number.isInteger(platformVersion) || platformVersion <= 0) {
-      throw new Error('Could not read the network protocol version');
+      throw new Error('Could not read the Platform protocol version');
     }
 
     console.log('Creating data contract...');
