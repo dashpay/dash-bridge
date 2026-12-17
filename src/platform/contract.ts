@@ -151,14 +151,15 @@ export async function publishContract(
     }
 
     const sdkModule = await loadSdkModule();
-    const { IdentitySigner, DataContract } = sdkModule;
+    const { IdentitySigner, DataContract, PlatformVersion } = sdkModule;
     const signer = new IdentitySigner();
     signer.addKeyFromWif(privateKeyWif);
-    const status = await withRetry(() => sdk.system.status(), retryOptions);
-    const platformVersion: unknown = status.toJSON()?.version?.protocol?.drive?.current;
-    if (typeof platformVersion !== 'number' || !Number.isInteger(platformVersion) || platformVersion <= 0) {
+    const epoch = await withRetry(() => sdk.epoch.current(), retryOptions);
+    const networkVersion: unknown = epoch?.protocolVersion;
+    if (typeof networkVersion !== 'number' || !Number.isInteger(networkVersion) || networkVersion <= 0) {
       throw new Error('Could not read the Platform protocol version');
     }
+    const platformVersion = Math.min(networkVersion, PlatformVersion.latest().version);
 
     console.log('Creating data contract...');
     // Placeholder nonce mirrors the constructor path this replaced; SDK publish
