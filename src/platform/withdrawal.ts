@@ -1,5 +1,5 @@
 import { withRetry, type RetryOptions } from '../utils/retry.js';
-import { extractErrorMessage } from '../utils/errors.js';
+import { extractErrorMessage, isUnconfirmedOutcomeError } from '../utils/errors.js';
 import { loadSdkModule } from './sdkModule.js';
 import {
   PLATFORM_PUT_SETTINGS,
@@ -93,7 +93,7 @@ export async function withdrawCredits(
       return {
         success: false,
         error: extractErrorMessage(error),
-        timedOut: error instanceof PlatformOperationTimeoutError,
+        timedOut: error instanceof PlatformOperationTimeoutError || isUnconfirmedOutcomeError(error),
       };
     }
   }, retryOptions);
