@@ -1,5 +1,7 @@
 import type {
   AssetLockProof,
+  FeeStrategyStep,
+  FeeStrategyStepObject,
   IdentityPublicKeyInCreation,
   PurposeLike,
   SecurityLevelLike,
@@ -725,6 +727,10 @@ export async function updateIdentity(
   }, retryOptions);
 }
 
+// fundFromAssetLock parses its options with serde, which accepts only the
+// `$type` object form even though the typings name the wasm class.
+export const REDUCE_FIRST_OUTPUT_FEE: FeeStrategyStepObject[] = [{ $type: 'reduceOutput', index: 0 }];
+
 /**
  * Send credits to a Platform address from an asset lock
  *
@@ -765,7 +771,7 @@ export async function sendToPlatformAddress(
           assetLockPrivateKey,
           outputs: [{ address: recipientAddress }] as any,
           signer,
-          feeStrategy: [{ type: 'reduceOutput', index: 0 }] as any,
+          feeStrategy: REDUCE_FIRST_OUTPUT_FEE as unknown as FeeStrategyStep[],
           settings: PLATFORM_PUT_SETTINGS,
         }),
         retryOptions
