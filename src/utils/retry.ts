@@ -2,6 +2,8 @@
  * Retry utility with exponential backoff for network resilience
  */
 
+import { isUnconfirmedOutcomeError } from './errors.js';
+
 export interface RetryOptions {
   /** Maximum number of attempts (default: 3) */
   maxAttempts?: number;
@@ -19,6 +21,10 @@ export interface RetryOptions {
  * Check if an error is a retryable network/transient error
  */
 export function isRetryableError(error: unknown): boolean {
+  if (isUnconfirmedOutcomeError(error)) {
+    return false;
+  }
+
   // Network errors from fetch (TypeError on network failure)
   if (error instanceof TypeError) {
     const message = error.message.toLowerCase();

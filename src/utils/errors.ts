@@ -39,3 +39,13 @@ export function extractErrorMessage(error: unknown): string {
     return 'Unknown error';
   }
 }
+
+/**
+ * True when the SDK reports that a broadcast state transition may already
+ * have been accepted ("state transition outcome is unconfirmed: …"). The
+ * operation must be reconciled, never resubmitted: a resubmit gets a fresh
+ * nonce and can apply the write twice.
+ */
+export function isUnconfirmedOutcomeError(error: unknown): boolean {
+  return extractErrorMessage(error).toLowerCase().includes('outcome is unconfirmed');
+}

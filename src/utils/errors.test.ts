@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractErrorMessage } from './errors.js';
+import { extractErrorMessage, isUnconfirmedOutcomeError } from './errors.js';
 
 class FakeWasmSdkError {
   get name() { return 'Protocol'; }
@@ -49,5 +49,18 @@ describe('extractErrorMessage', () => {
     expect(big.endsWith('…')).toBe(true);
     const freed = { get message(): string { throw new Error('null pointer passed to rust'); } };
     expect(extractErrorMessage(freed)).toBe('Unknown error');
+  });
+});
+
+describe('isUnconfirmedOutcomeError', () => {
+  it('matches the SDK unconfirmed-outcome error, Error or WasmSdkError-shaped', () => {
+    const message = 'state transition outcome is unconfirmed: a node accepted it; last error: timeout';
+    expect(isUnconfirmedOutcomeError(new Error(message))).toBe(true);
+    expect(isUnconfirmedOutcomeError({ name: 'StateTransitionBroadcastError', message })).toBe(true);
+  });
+
+  it('does not match other errors', () => {
+    expect(isUnconfirmedOutcomeError(new Error('timeout'))).toBe(false);
+    expect(isUnconfirmedOutcomeError(undefined)).toBe(false);
   });
 });
