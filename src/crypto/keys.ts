@@ -125,7 +125,7 @@ export function updateKeyType(
 }
 
 /**
- * Generate default identity keys (5 keys)
+ * Generate default identity keys (6 keys)
  * @deprecated Use generateDefaultIdentityKeysHD for HD derivation
  */
 export function generateDefaultIdentityKeys(
@@ -137,6 +137,7 @@ export function generateDefaultIdentityKeys(
     generateIdentityKey(2, 'Critical Auth', 'ECDSA_SECP256K1', 'AUTHENTICATION', 'CRITICAL', network),
     generateIdentityKey(3, 'Transfer', 'ECDSA_SECP256K1', 'TRANSFER', 'CRITICAL', network),
     generateIdentityKey(4, 'Encryption', 'ECDSA_SECP256K1', 'ENCRYPTION', 'MEDIUM', network),
+    generateIdentityKey(5, 'Decryption', 'ECDSA_SECP256K1', 'DECRYPTION', 'MEDIUM', network),
   ];
 }
 
@@ -214,6 +215,7 @@ export function generateDefaultIdentityKeysHD(
     generateIdentityKeyFromMnemonic(2, 'Critical Auth', 'ECDSA_SECP256K1', 'AUTHENTICATION', 'CRITICAL', network, mnemonic, 2),
     generateIdentityKeyFromMnemonic(3, 'Transfer', 'ECDSA_SECP256K1', 'TRANSFER', 'CRITICAL', network, mnemonic, 3),
     generateIdentityKeyFromMnemonic(4, 'Encryption', 'ECDSA_SECP256K1', 'ENCRYPTION', 'MEDIUM', network, mnemonic, 4),
+    generateIdentityKeyFromMnemonic(5, 'Decryption', 'ECDSA_SECP256K1', 'DECRYPTION', 'MEDIUM', network, mnemonic, 5),
   ];
 }
 
@@ -261,6 +263,26 @@ export function findMatchingKeyIndex(
   }
 
   return null;
+}
+
+const SECURITY_LEVELS: SecurityLevel[] = ['MASTER', 'CRITICAL', 'HIGH', 'MEDIUM'];
+
+/** Most keys Platform accepts in one identity create transition (`max_public_keys_in_creation`). */
+export const MAX_IDENTITY_KEYS_IN_CREATION = 6;
+
+/** Platform requires CRITICAL for TRANSFER keys and MEDIUM for ENCRYPTION and DECRYPTION keys. */
+export function getAllowedSecurityLevels(purpose: KeyPurpose, includeMaster = true): SecurityLevel[] {
+  switch (purpose) {
+    case 'TRANSFER': return ['CRITICAL'];
+    case 'ENCRYPTION':
+    case 'DECRYPTION': return ['MEDIUM'];
+    default: return includeMaster ? SECURITY_LEVELS : SECURITY_LEVELS.filter((level) => level !== 'MASTER');
+  }
+}
+
+export function coerceSecurityLevel(purpose: KeyPurpose, level: SecurityLevel): SecurityLevel {
+  const allowed = getAllowedSecurityLevels(purpose);
+  return allowed.includes(level) ? level : allowed[0];
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { BridgeState, KeyType, KeyPurpose, SecurityLevel, NetworkHealth, NetworkStatus, EmbedNotice, NearIntentsState, NearIntentsSwap } from '../types.js';
+import type { BridgeState, KeyType, KeyPurpose, NetworkHealth, NetworkStatus, EmbedNotice, NearIntentsState, NearIntentsSwap } from '../types.js';
 import { canCancel } from '../embed/bridge.js';
 import { getStepProgress, getStepDescription, getErrorRecovery, ErrorCodes, ErrorCodeLabels, type ErrorRecovery } from './state.js';
 import {
@@ -22,6 +22,7 @@ import {
   getCurrentMobilePlatform,
   shouldRecommendMobileApp,
 } from './mobile-app.js';
+import { getAllowedSecurityLevels, MAX_IDENTITY_KEYS_IN_CREATION } from '../crypto/keys.js';
 import { privateKeyToWif } from '../utils/wif.js';
 import { formatCreditsAsDash, formatCredits, MIN_WITHDRAWAL_CREDITS } from '../utils/credits.js';
 import { WithdrawalStatus } from '../platform/withdrawal-status.js';
@@ -184,19 +185,7 @@ function renderKeyUploadSection(inputId: string): string {
 
 // Available options for key configuration
 const KEY_TYPES: KeyType[] = ['ECDSA_SECP256K1', 'ECDSA_HASH160'];
-const KEY_PURPOSES: KeyPurpose[] = ['AUTHENTICATION', 'ENCRYPTION', 'TRANSFER', 'VOTING', 'OWNER'];
-const SECURITY_LEVELS: SecurityLevel[] = ['MASTER', 'CRITICAL', 'HIGH', 'MEDIUM'];
-
-/**
- * Get allowed security levels for a given purpose
- * TRANSFER purpose only allows CRITICAL security level
- */
-function getAllowedSecurityLevels(purpose: KeyPurpose, includeMaster = true): SecurityLevel[] {
-  if (purpose === 'TRANSFER') {
-    return ['CRITICAL'];
-  }
-  return includeMaster ? SECURITY_LEVELS : SECURITY_LEVELS.filter(s => s !== 'MASTER');
-}
+const KEY_PURPOSES: KeyPurpose[] = ['AUTHENTICATION', 'ENCRYPTION', 'DECRYPTION', 'TRANSFER', 'VOTING', 'OWNER'];
 
 /**
  * Escape HTML special characters to prevent XSS
@@ -778,7 +767,15 @@ function renderConfigureKeysStep(state: BridgeState): HTMLElement {
   addKeyBtn.id = 'add-key-btn';
   addKeyBtn.className = 'add-key-btn';
   addKeyBtn.textContent = '+ Add Key';
+  addKeyBtn.disabled = state.identityKeys.length >= MAX_IDENTITY_KEYS_IN_CREATION;
+  addKeyBtn.setAttribute('aria-describedby', 'key-limit-hint');
   keysSection.appendChild(addKeyBtn);
+
+  const keyLimitHint = document.createElement('p');
+  keyLimitHint.id = 'key-limit-hint';
+  keyLimitHint.className = 'input-hint';
+  keyLimitHint.textContent = `A new identity can have up to ${MAX_IDENTITY_KEYS_IN_CREATION} keys. You can add more later in Manage Identity.`;
+  keysSection.appendChild(keyLimitHint);
 
   div.appendChild(keysSection);
 

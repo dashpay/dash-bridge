@@ -27,8 +27,10 @@ import {
   type NearSwapStatus,
 } from '../api/near-intents.js';
 import {
+  coerceSecurityLevel,
   generateDefaultIdentityKeysHD,
   generateIdentityKeyFromMnemonic,
+  MAX_IDENTITY_KEYS_IN_CREATION,
 } from '../crypto/keys.js';
 import { generateNewMnemonic } from '../crypto/hd.js';
 import { extractErrorMessage } from '../utils/errors.js';
@@ -417,12 +419,7 @@ export function updateIdentityKey(
 
     // Determine effective purpose and security level
     const effectivePurpose = updates.purpose ?? key.purpose;
-    let effectiveSecurityLevel = updates.securityLevel ?? key.securityLevel;
-
-    // TRANSFER purpose only allows CRITICAL security level
-    if (effectivePurpose === 'TRANSFER' && effectiveSecurityLevel !== 'CRITICAL') {
-      effectiveSecurityLevel = 'CRITICAL';
-    }
+    const effectiveSecurityLevel = coerceSecurityLevel(effectivePurpose, updates.securityLevel ?? key.securityLevel);
 
     // If keyType changed, regenerate with new type using HD derivation
     if (updates.keyType && updates.keyType !== key.keyType) {
@@ -456,6 +453,8 @@ export function addIdentityKey(state: BridgeState): BridgeState {
   if (!state.mnemonic) {
     throw new Error('No mnemonic available for HD derivation');
   }
+
+  if (state.identityKeys.length >= MAX_IDENTITY_KEYS_IN_CREATION) return state;
 
   const nextId = Math.max(...state.identityKeys.map((k) => k.id)) + 1;
   const keyIndex = nextId; // Array length can reuse a remaining key's path after removal.
@@ -1426,12 +1425,7 @@ export function updateManageNewKey(
 
       // Determine effective purpose and security level
       const effectivePurpose = updates.purpose ?? k.purpose;
-      let effectiveSecurityLevel = updates.securityLevel ?? k.securityLevel;
-
-      // TRANSFER purpose only allows CRITICAL security level
-      if (effectivePurpose === 'TRANSFER' && effectiveSecurityLevel !== 'CRITICAL') {
-        effectiveSecurityLevel = 'CRITICAL';
-      }
+      const effectiveSecurityLevel = coerceSecurityLevel(effectivePurpose, updates.securityLevel ?? k.securityLevel);
 
       return {
         ...k,
