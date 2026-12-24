@@ -77,7 +77,7 @@ Uses random one-time keypair (not HD-derived) to add credits to an existing iden
 ### Key Types
 
 - `KeyType`: ECDSA_SECP256K1 | ECDSA_HASH160
-- `KeyPurpose`: AUTHENTICATION | TRANSFER | VOTING | OWNER
+- `KeyPurpose`: AUTHENTICATION | ENCRYPTION | DECRYPTION | TRANSFER | VOTING | OWNER
 - `SecurityLevel`: MASTER | CRITICAL | HIGH | MEDIUM
 - `BridgeMode`: create | topup
 

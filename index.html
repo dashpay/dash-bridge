@@ -768,7 +768,12 @@
       transition: all 0.2s;
     }
 
-    .add-key-btn:hover {
+    .add-key-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .add-key-btn:hover:not(:disabled) {
       border-color: #008de4;
       color: #008de4;
       background: rgba(0, 141, 228, 0.1);

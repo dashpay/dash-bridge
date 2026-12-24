@@ -99,6 +99,19 @@ test.describe('Deterministic UI E2E (mock mode)', () => {
     await page.click('#mode-create-btn');
     await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
 
+    const decryptionRow = page.locator('.key-row[data-key-id="5"]');
+    await expect(decryptionRow.locator('.key-purpose-select')).toHaveValue('DECRYPTION');
+    await expect(decryptionRow.locator('.key-security-select option')).toHaveText(['MEDIUM']);
+    await expect(page.locator('#add-key-btn')).toBeDisabled();
+
+    await page.locator('.key-row[data-key-id="1"] .remove-key-btn').click();
+    await page.click('#add-key-btn');
+    const addedRow = page.locator('.key-row[data-key-id="6"]');
+    await addedRow.locator('.key-purpose-select').selectOption('ENCRYPTION');
+    await expect(addedRow.locator('.key-security-select option')).toHaveText(['MEDIUM']);
+    await addedRow.locator('.key-purpose-select').selectOption('AUTHENTICATION');
+    await addedRow.locator('.key-security-select').selectOption('HIGH');
+
     await page.click('#continue-btn');
 
     await expect(page.locator('.deposit-headline')).toBeVisible();
@@ -302,6 +315,8 @@ test.describe('Deterministic UI E2E (mock mode)', () => {
     await expect(page.getByText('Manage Keys')).toBeVisible();
 
     await page.click('#add-manage-key-btn');
+    await page.locator('.manage-key-purpose-select').selectOption('DECRYPTION');
+    await expect(page.locator('.manage-key-security-select option')).toHaveText(['MEDIUM']);
     await page.locator('.manage-disable-key-checkbox').first().click({ force: true });
     await expect(page.getByText('Will add 1 key, disable 1 key')).toBeVisible();
 
