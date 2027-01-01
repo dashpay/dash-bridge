@@ -14,6 +14,9 @@ export const E2E_MOCK_XFER_MNEMONIC =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
 export const E2E_MOCK_XFER_RECIPIENT_ID = '4uvqP8FNZCyqYgPe3GUxP18RWdiLqxne1h4d4byFhdqK';
 
+/** A well-formed identity ID that mock mode treats as not existing on the network. */
+export const E2E_MOCK_MISSING_IDENTITY_ID = '2WemyJHRvpyJh4p6pT5woKrRCQmZcpqf9BjYpAWKYMNV';
+
 /**
  * Sign in with Dash: keys of the mock identity (E2E_MOCK_IDENTITY_ID). Real
  * testnet WIFs (private key = sha256("dash-bridge-e2e-login-<label>")), so

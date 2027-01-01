@@ -4,6 +4,7 @@ import {
   E2E_MOCK_DPNS_WIF,
   E2E_MOCK_IDENTITY_ID,
   E2E_MOCK_MANAGE_WIF,
+  E2E_MOCK_MISSING_IDENTITY_ID,
   E2E_MOCK_WITHDRAW_WIF,
   E2E_MOCK_WITHDRAW_ADDRESS,
   E2E_MOCK_XFER_MNEMONIC,
@@ -228,6 +229,18 @@ test.describe('Deterministic UI E2E (mock mode)', () => {
 
     await page.click('#continue-topup-btn');
     await expect(page.locator('#validation-msg')).toContainText('Please enter a valid identity ID');
+
+    // Base58 characters only, but 44 bytes instead of 32.
+    await page.fill('#identity-id-input', '1'.repeat(44));
+    await page.click('#continue-topup-btn');
+    await expect(page.locator('#validation-msg')).toContainText('Please enter a valid identity ID');
+
+    // Caught before a deposit address is shown; the ID stays in the input.
+    await page.fill('#identity-id-input', E2E_MOCK_MISSING_IDENTITY_ID);
+    await page.click('#continue-topup-btn');
+    await expect(page.locator('#validation-msg')).toContainText('No identity with this ID exists on testnet');
+    await expect(page.locator('.deposit-headline')).toHaveCount(0);
+    await expect(page.locator('#identity-id-input')).toHaveValue(E2E_MOCK_MISSING_IDENTITY_ID);
 
     await page.fill('#identity-id-input', E2E_MOCK_IDENTITY_ID);
     await page.click('#continue-topup-btn');

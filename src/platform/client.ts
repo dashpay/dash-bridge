@@ -1,4 +1,5 @@
 import type { EvoSDK } from '@dashevo/evo-sdk';
+import { extractErrorMessage } from '../utils/errors.js';
 import { withRetry, type RetryOptions } from '../utils/retry.js';
 import { devnetNameForSdk, getNetwork } from '../config.js';
 import { loadSdkModule } from './sdkModule.js';
@@ -277,6 +278,27 @@ export async function fetchIdentity(
     (sdk) => fetchIdentityWithSdk(sdk, identityId, retryOptions),
     retryOptions
   );
+}
+
+/**
+ * Why an identity can't be topped up, or undefined if it can. Checked before a
+ * deposit address is shown: an identity ID has no checksum or network in it,
+ * and the asset lock can't be undone once it is broadcast.
+ */
+export async function findTopUpTargetProblem(
+  identityId: string,
+  network: PlatformNetwork,
+  lookUp: (identityId: string, network: PlatformNetwork) => Promise<unknown> = fetchIdentity
+): Promise<string | undefined> {
+  try {
+    const identity = await withPlatformOperationTimeout(lookUp(identityId, network), 'checking the identity');
+    return identity
+      ? undefined
+      : `No identity with this ID exists on ${network}. Check the ID and the selected network.`;
+  } catch (error) {
+    console.error('Top-up identity check error:', error);
+    return `Could not check this identity (${extractErrorMessage(error)}). Nothing has been sent. Please try again.`;
+  }
 }
 
 export async function getIdentityBalanceAndRevisionWithSdk(

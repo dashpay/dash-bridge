@@ -1,6 +1,6 @@
 import type { BridgeState, KeyType, KeyPurpose, SecurityLevel, NetworkHealth, NetworkStatus, EmbedNotice, NearIntentsState, NearIntentsSwap } from '../types.js';
 import { canCancel } from '../embed/bridge.js';
-import { getStepProgress, getStepDescription, getErrorRecovery, ErrorCodes, ErrorCodeLabels, type ErrorRecovery } from './state.js';
+import { depositMinimumDuffs, getStepProgress, getStepDescription, getErrorRecovery, ErrorCodes, ErrorCodeLabels, type ErrorRecovery } from './state.js';
 import {
   formatUnits,
   formatUnitsShort,
@@ -944,7 +944,7 @@ function renderDepositStep(state: BridgeState): HTMLElement {
     headline.innerHTML = `Top up <code class="inline-id">${escapeHtml(truncatedId)}</code>`;
   } else {
     const minDash = state.minimumDeposit
-      ? (state.minimumDeposit / 100_000_000).toFixed(4)
+      ? formatUnits(String(state.minimumDeposit), 8)
       : '0.003';
     headline.innerHTML = state.minimumDeposit
       ? `Send exactly <strong>${minDash} DASH</strong>`
@@ -955,7 +955,7 @@ function renderDepositStep(state: BridgeState): HTMLElement {
   // Amount instruction for top-up mode (separate line)
   if (isTopUp) {
     const minDash = state.minimumDeposit
-      ? (state.minimumDeposit / 100_000_000).toFixed(4)
+      ? formatUnits(String(state.minimumDeposit), 8)
       : '0.003';
     const amountInstruction = document.createElement('p');
     amountInstruction.className = 'deposit-instruction';
@@ -1134,7 +1134,8 @@ function renderDepositStep(state: BridgeState): HTMLElement {
     recheckSection.className = 'recheck-section';
 
     const detectedAmount = state.detectedDepositAmount || 0;
-    const detectedDash = (detectedAmount / 100_000_000).toFixed(4);
+    const detectedDash = formatUnits(String(detectedAmount), 8);
+    const requiredDuffs = depositMinimumDuffs(state);
 
     if (state.depositVerificationError) {
       // Deposit seen but its amount could not be verified; nothing was signed
@@ -1144,12 +1145,12 @@ function renderDepositStep(state: BridgeState): HTMLElement {
         <p class="insufficient-msg">${escapeHtml(state.depositVerificationError)}</p>
         <button id="recheck-deposit-btn" class="secondary-btn">Check Again</button>
       `;
-    } else if (detectedAmount > 0 && detectedAmount < 300000) {
+    } else if (detectedAmount > 0 && detectedAmount < requiredDuffs) {
       // Insufficient deposit detected
       recheckSection.className = 'recheck-section insufficient';
       recheckSection.innerHTML = `
         <p class="insufficient-title">Deposit received: ${detectedDash} DASH</p>
-        <p class="insufficient-msg">Minimum required: 0.003 DASH. Send more to continue.</p>
+        <p class="insufficient-msg">Minimum required: ${formatUnits(String(requiredDuffs), 8)} DASH. Send at least ${formatUnits(String(requiredDuffs - detectedAmount), 8)} DASH more to continue.</p>
         <button id="recheck-deposit-btn" class="secondary-btn">Check Again</button>
       `;
     } else {
@@ -4194,7 +4195,7 @@ function renderContractEnterContractStep(state: BridgeState): HTMLElement {
       const CREDITS_PER_SATOSHI = 1000; // 1 Dash = 100M satoshis = 100B credits
       const feeSatoshis = Math.ceil(estimate.totalCredits / CREDITS_PER_SATOSHI);
       const depositSatoshis = feeSatoshis + 10_000_000 + 1000;
-      const depositDash = (depositSatoshis / 100_000_000).toFixed(4);
+      const depositDash = formatUnits(String(depositSatoshis), 8);
       depositHtml = `<div class="deposit-estimate"><strong>Deposit needed:</strong> ${depositDash} DASH <span class="deposit-detail">(${totalDash} fee + 0.1 buffer + tx fee)</span></div>`;
     }
 
@@ -4310,7 +4311,7 @@ function renderContractReviewStep(state: BridgeState): HTMLElement {
 
   // Deposit / identity info callout
   if (isNew && !state.contractFromIdentityCreation) {
-    const depositDash = state.minimumDeposit ? (state.minimumDeposit / 100_000_000).toFixed(4) : '?';
+    const depositDash = state.minimumDeposit ? formatUnits(String(state.minimumDeposit), 8) : '?';
     const depositInfo = document.createElement('div');
     depositInfo.className = 'deposit-estimate';
     depositInfo.innerHTML = `A new identity will be created with a deposit of <strong>${depositDash} DASH</strong>. After identity creation, the contract will be published automatically.`;
