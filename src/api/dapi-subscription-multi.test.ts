@@ -508,15 +508,14 @@ describe('DAPISubscriptionClient multi-node IS lock subscription', () => {
   it('keeps waiting for the lock past the readiness timeout once a stream has delivered data', async () => {
     const client = new DAPISubscriptionClient({ network: 'testnet', dapiAddresses: addresses(3) });
     const sub = await startReady(client, { timeoutMs: ISLOCK_READINESS_TIMEOUT_MS * 4 });
-    let failure: unknown;
-    const lock = sub.wait().catch((error: unknown) => { failure = error; });
+    let settled = false;
+    const lock = sub.wait().finally(() => { settled = true; });
     await vi.advanceTimersByTimeAsync(ISLOCK_READINESS_TIMEOUT_MS * 2);
-    expect(failure).toBeUndefined();
+    expect(settled).toBe(false);
     for (const stream of liveStreams()) expect(stream.cancel).not.toHaveBeenCalled();
 
     liveStreams()[1].emit('data', lockMessage(TXID));
-    await lock;
-    expect(failure).toBeUndefined();
+    expect(await lock).toBeInstanceOf(Uint8Array);
   });
 
   it('keeps the abort message, both before and during the subscription', async () => {
