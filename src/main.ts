@@ -255,6 +255,7 @@ import {
   E2E_MOCK_WITHDRAW_WIF,
   E2E_MOCK_WITHDRAW_BALANCE,
   E2E_MOCK_XFER_MNEMONIC,
+  E2E_MOCK_MISSING_IDENTITY_ID,
   E2E_MOCK_XFER_RECIPIENT_ID,
   E2E_MOCK_LOGIN_PUBLIC_KEYS,
 } from './e2e-mock-constants.js';
@@ -2757,10 +2758,10 @@ async function approveLogin(): Promise<void> {
 }
 
 /**
- * Validate identity ID format (Base58, ~44 characters)
+ * Validate identity ID format (Base58, decoding to 32 bytes)
  */
 function validateIdentityId(id?: string): boolean {
-  return !!id && isValidIdentityId(id);
+  return !!id && isWellFormedIdentityId(id);
 }
 
 /**
@@ -2821,6 +2822,20 @@ async function broadcastAssetLock(signedTxHex: string, txid: string): Promise<vo
   }
 }
 
+/** Return to the identity input if the identity can't be topped up; true if it can. */
+async function confirmTopUpTarget(): Promise<boolean> {
+  const { findTopUpTargetProblem } = await loadPlatformClientModule();
+  const problem = await findTopUpTargetProblem(
+    state.targetIdentityId!,
+    state.network,
+    isE2EMockMode() ? async (id) => id !== E2E_MOCK_MISSING_IDENTITY_ID : undefined
+  );
+  if (!problem) return true;
+  updateState(setStep(state, 'enter_identity'));
+  showValidationError(problem);
+  return false;
+}
+
 async function startTopUp() {
   try {
     if (isE2EMockMode()) {
@@ -2831,6 +2846,7 @@ async function startTopUp() {
       updateState(setStep(state, 'generating_keys'));
       await delay(120);
       await preparePlatformForFunding();
+      if (!(await confirmTopUpTarget())) return;
       updateState(setOneTimeKeyPair(state, assetLockKeyPair, depositAddress));
       downloadFundingKeyBackup(state);
       updateState(setStep(state, 'detecting_deposit'));
@@ -2857,6 +2873,7 @@ async function startTopUp() {
     updateState(setStep(state, 'generating_keys'));
     await ensureClients();
     await preparePlatformForFunding();
+    if (!(await confirmTopUpTarget())) return;
     const islock = islockService!;
     const network = getNetwork(state.network);
 

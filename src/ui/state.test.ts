@@ -53,6 +53,13 @@ describe('setError chainlockFallbackAvailable gating', () => {
     expect(result.chainlockFallbackAvailable).toBe(false);
   });
 
+  it('offers the fallback again after waiting for the chain lock was cancelled or failed', () => {
+    const state: BridgeState = { ...baseState(), step: 'waiting_chainlock', txid: 'abc' };
+    const result = setError(state, new Error('Chainlock fallback cancelled'), ErrorCodes.CHAINLOCK);
+    expect(result.errorCode).toBe(ErrorCodes.CHAINLOCK);
+    expect(result.chainlockFallbackAvailable).toBe(true);
+  });
+
   it('enables the fallback on REGISTER if we still have signedTxBytes + txid', () => {
     const state: BridgeState = {
       ...baseState(),

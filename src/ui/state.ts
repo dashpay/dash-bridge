@@ -576,6 +576,8 @@ export function setIdentityRegistered(
  * Determine whether the chainlock fallback can be offered for the given
  * error code. Available when:
  *   - islock retrieval failed outright (ERR-1005), OR
+ *   - an earlier wait for the chain lock was cancelled or failed (ERR-1014):
+ *     the asset lock is broadcast, so waiting again is the way to finish, OR
  *   - Platform rejected a submission that already had a typed asset lock
  *     proof in hand (REGISTER / TOPUP / SEND_ADDRESS), AND we still hold
  *     the broadcast txid + signed tx bytes needed to rebuild the proof.
@@ -584,7 +586,7 @@ function computeChainlockFallbackAvailable(
   state: BridgeState,
   errorCode: string
 ): boolean {
-  if (errorCode === ErrorCodes.ISLOCK) {
+  if (errorCode === ErrorCodes.ISLOCK || errorCode === ErrorCodes.CHAINLOCK) {
     return !!state.txid;
   }
   if (

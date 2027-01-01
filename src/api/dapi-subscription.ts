@@ -564,6 +564,7 @@ export class DAPISubscriptionClient {
             slot.stream = stream;
             stream.on('data', (response: unknown) => {
               if (settled) return;
+              clearTimeout(readyTimerId);
               markReady();
               const bytes = this.findMatchingLock(response, txid, onProgress);
               if (!bytes) return;
