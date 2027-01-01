@@ -515,7 +515,7 @@ describe('DAPISubscriptionClient multi-node IS lock subscription', () => {
     for (const stream of liveStreams()) expect(stream.cancel).not.toHaveBeenCalled();
 
     liveStreams()[1].emit('data', lockMessage(TXID));
-    expect(await lock).toBeInstanceOf(Uint8Array);
+    expect(await lock).toEqual(new TextEncoder().encode(TXID));
   });
 
   it('keeps the abort message, both before and during the subscription', async () => {
